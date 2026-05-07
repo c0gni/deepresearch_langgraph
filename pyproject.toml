@@ -1,0 +1,13 @@
+[project]
+name = "deepresearch-langgraph"
+version = "0.1.0"
+description = "Deep research agent built with LangGraph"
+requires-python = ">=3.13"
+dependencies = [
+    "langchain>=1.2.17",
+    "langchain-anthropic>=1.4.3",
+    "langchain-classic>=1.0.6",
+    "langchain-openai>=1.2.1",
+    "langgraph>=1.1.10",
+    "python-dotenv>=1.2.2",
+]
