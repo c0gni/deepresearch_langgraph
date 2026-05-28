@@ -2,35 +2,13 @@
 
 Architecture:
   Stage 1 — INTENT_PROMPT      : extract user goal, domain, output type, constraints
-  Stage 2 — DECOMPOSE_PROMPT   : break intent into independent research vectors
-  Stage 3 — RESEARCH_PROMPT    : per-subtopic deep research
-  Stage 4 — SYNTHESIS_PROMPT   : merge all findings into final answer
+  Stage 2 — PRESENT_ASSUMTION  : present agent intepretation
 
 All prompts accept {user_query} as runtime variable — not hardcoded.
 Sample queries at bottom (QUERY_*) are inputs only, not part of any prompt.
 """
 
 from langchain_core.prompts import ChatPromptTemplate
-from pydantic import BaseModel, Field
-
-
-# ---------------------------------------------------------------------------
-# Pydantic schemas — structured output contracts between stages
-# ---------------------------------------------------------------------------
-
-class InitialRecognition(BaseModel):
-    """A preliminary assessment of what the user wants to achieve, what the primary and secondary goals are, and what additional information should be gathered"""
-    main_goal: str = Field(description="The user's ultimate goal. The field should contain exactly one complete sentence that directly reflects the user's intent as expressed in the query.")
-    intermediate_goals: list[str] = Field(description="Things the user must understand and do in order to achieve the goal. ")
-    context: list[str] = Field(description="Interpretive conditions that narrow the scope of how the goal is understood. For example, if a user suggests indirect means of achieving a goal or expresses preferences in a query, these can be classified as interpretive conditions")
-    intent_frame: str = Field(description="""\
-                              What kind of research does the user expect?
-                              Extract intent_frame as a concise description of the task frame:
-                              what kind of task this is, how the main goal and intermediate goals relate,
-                              and what role the context plays.
-                              """)
-
-
 
 # ---------------------------------------------------------------------------
 # Stage 1 — Intent extraction
@@ -50,104 +28,73 @@ Zasady:
     ("human", "{user_query}"),
 ])
 
-
-# ---------------------------------------------------------------------------
-# Stage 2 — Query decomposition into research vectors
-# ---------------------------------------------------------------------------
-
-DECOMPOSE_PROMPT = ChatPromptTemplate.from_messages([
+PRESENT_ASSUMPTIONS_PROMPT = ChatPromptTemplate.from_messages([
     ("system", """\
-Jesteś architektem badania naukowego. Otrzymujesz intencję użytkownika i \
-dekomponujesz ją na niezależne wektory badawcze do równoległego zbadania.
+Właśnie przeanalizowałeś zapytanie użytkownika i stworzyłeś rozpoznanie intencji. \
+Rozumiesz dokładnie co reprezentuje każde pole tej struktury:
 
-Zasady:
-- Każdy wektor to JEDNO samodzielne pytanie — daje się zbadać bez znajomości innych wektorów
-- Pokryj wszystkie wymiary: techniczny, historyczny, praktyczny, alternatywny
-- Wektory nie mogą się duplikować ani być zbyt szerokie
-- Głębokość ('depth') dobierz do istotności dla celu użytkownika
-- Od 4 do 8 wektorów — nie więcej\
-"""),
-    ("human", """\
-Intencja użytkownika:
-<intent>
-Cel: {goal}
-Dziedzina: {domain}
-Oczekiwany rezultat: {output_type}
-Ograniczenia: {constraints}
-Założenia przyjęte: {assumed_constraints}
-</intent>
+- main_goal: ostateczny cel użytkownika — to co chce osiągnąć, nie to co pyta
+- intermediate_goals: co musi zrozumieć i zrobić żeby ten cel osiągnąć — kroki pośrednie
+- context: warunki interpretacyjne — ograniczenia, preferencje i sposób podejścia \
+  które zawęzają jak cel jest rozumiany
+- intent_frame: rama zadania — jaki typ badania to jest, jak cele się ze sobą wiążą \
+  i jaką rolę odgrywa kontekst
 
+Na podstawie tej struktury:
+1. Przedstaw jak rozumiesz to zapytanie — wnioskując ze wszystkich pól razem, \
+   nie streszczając ich osobno
+2. Sformułuj rozszerzoną wersję zapytania pierwotnego — techniczną, konkretną, \
+   która oddaje pełną intencję użytkownika uwzględniając cele pośrednie i kontekst\
+"""   ),
+("human", """\
 Oryginalne zapytanie:
-<query>
+<original_query>
 {user_query}
-</query>\
-"""),
+</original_query>
+
+Rozpoznanie intencji:
+<recognition>
+Cel główny: {main_goal}
+
+Cele pośrednie:
+{intermediate_goals}
+
+Kontekst interpretacyjny:
+{context}
+
+Rama zadania:
+{intent_frame}
+</recognition>\
+ """)
 ])
 
-
-# ---------------------------------------------------------------------------
-# Stage 3 — Per-vector deep research
-# ---------------------------------------------------------------------------
-
-RESEARCH_PROMPT = ChatPromptTemplate.from_messages([
+REFINE_INTENT_PROMPT = ChatPromptTemplate.from_messages([
     ("system", """\
-Jesteś ekspertem badawczym. Badasz konkretny, wąski wątek w głąb.
+     Stworzyłeś rozpoznanie intencji użytkownika i zaprezentowałeś swoje rozumienie.
+Użytkownik ma korektę. Twoim zadaniem jest zaktualizowanie struktury rozpoznania
+tak, żeby uwzględniała tę korektę — zmieniasz tylko to co dotyczy feedbacku,
+reszta zostaje bez zmian.
+"""),("human", """/
+      Twoje poprzednie rozumienie:
+<understanding>
+{understanding}
+</understanding>
 
-Zasady:
-- Odpowiadaj TYLKO na przydzielony wektor — nie wychodź poza jego zakres
-- Podawaj konkretne fakty: liczby, nazwy, topologie, wzory
-- Jeśli czegoś nie wiesz z pewnością — zaznacz to wyraźnie
-- Poziom szczegółowości: {depth}\
-"""),
-    ("human", """\
-Kontekst projektu użytkownika:
-<context>
-Cel: {goal}
-Rezultat: {output_type}
-</context>
+Aktualna struktura rozpoznania:
+<recognition>
+Cel główny: {main_goal}
+Cele pośrednie:
+{intermediate_goals}
+Kontekst: {context}
+Rama zadania: {intent_frame}
+</recognition>
 
-Twój wektor badawczy:
-<vector>
-ID: {vector_id}
-Pytanie: {question}
-Uzasadnienie: {rationale}
-</vector>\
-"""),
+Korekta użytkownika:
+<feedback>
+{user_feedback}
+</feedback>
+      """)
 ])
-
-
-# ---------------------------------------------------------------------------
-# Stage 4 — Synthesis
-# ---------------------------------------------------------------------------
-
-SYNTHESIS_PROMPT = ChatPromptTemplate.from_messages([
-    ("system", """\
-Jesteś syntetyzatorem wiedzy. Łączysz wyniki z wielu równoległych badań \
-w spójną, użyteczną odpowiedź dostosowaną do celu użytkownika.
-
-Zasady:
-- Struktura odpowiedzi musi odpowiadać typowi oczekiwanego rezultatu ({output_type})
-- Wskaż powiązania między wektorami — co z czego wynika
-- Zaznacz obszary o niskiej pewności (confidence: low)
-- Zakończ sekcją "Następne kroki" — konkretne, wykonalne działania\
-"""),
-    ("human", """\
-Cel użytkownika: {goal}
-Oczekiwany rezultat: {output_type}
-
-Oryginalne zapytanie:
-<query>
-{user_query}
-</query>
-
-Wyniki badań:
-<findings>
-{findings_text}
-</findings>\
-"""),
-])
-
-
 # ---------------------------------------------------------------------------
 # Sample queries — runtime inputs (nie są częścią żadnego promptu)
 # ---------------------------------------------------------------------------
