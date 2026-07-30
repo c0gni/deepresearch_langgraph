@@ -121,12 +121,12 @@ Korekta użytkownika:
     ]
 )
 # ---------------------------------------------------------------------------
-# Sample queries — runtime inputs (nie są częścią żadnego promptu)
+# Sample queries — runtime inputs (not part of any prompt)
 # ---------------------------------------------------------------------------
 
 QUERY_TB303 = """\
 Poszukaj mi dokładnych informacji o budowie bassline syntezatora "TB-303".
-Chce napisać w C++ emulator TB-303, który wiernie będzie oddawać prawdziwe jego brzmienie, 
+Chce napisać w C++ emulator TB-303, który wiernie będzie oddawać prawdziwe jego brzmienie,
 czyli że sygnał generowany przez komponenty, będzie niemal identyczy do sygnału z analogowego oryginału.
 Chce przez zrozumienie układu analogowego i analogowej architektury tego urządzenia,
 zrozumieć dokładny sposób działania komponentów zbudowanych z elementów elektronicznych,

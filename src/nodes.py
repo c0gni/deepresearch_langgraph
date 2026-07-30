@@ -20,7 +20,7 @@ def extract_intent(state: AgentGraph) -> dict:
     return {"intent": intent}
 
 
-# =======PRESENT_WHAT_AGENT_UNDERSTOOD================
+# ======= PRESENT WHAT AGENT UNDERSTOOD ========
 def present_intent(state: AgentGraph) -> dict:
     """Stage 2: present interpretation of intent and structure to user"""
     intent = state["intent"]
@@ -37,14 +37,12 @@ def present_intent(state: AgentGraph) -> dict:
     )
 
     recognition_text = (
-        f"[bold cyan]Główny cel:[/bold cyan] {intent.main_goal}\n\n"
-        f"[bold cyan]Poboczne cele:[/bold cyan]\n"
+        f"[bold cyan]Main goal:[/bold cyan] {intent.main_goal}\n\n"
+        f"[bold cyan]Intermediate goals:[/bold cyan]\n"
         + "\n".join(f"  • {g}" for g in intent.goals)
         + "\n\n"
-        "[bold cyan]Kontekst:[/bold cyan]\n"
-        + "\n".join(f"  • {c}" for c in intent.context)
-        + "\n\n"
-        f"[bold cyan]Forma:[/bold cyan] {intent.intent_frame}"
+        "[bold cyan]Context:[/bold cyan]\n" + "\n".join(f"  • {c}" for c in intent.context) + "\n\n"
+        f"[bold cyan]Intent frame:[/bold cyan] {intent.intent_frame}"
     )
 
     show_prompt(result.understanding, title="Presentation")
@@ -80,7 +78,7 @@ def refine_intent(state: AgentGraph) -> dict:
 def route_review(
     state: AgentGraph,
 ) -> Command[Literal["refine_intent", "extract_intent", END]]:
-    decision = interrupt("Zaakceptować interpretacje? [a/e/n]")
+    decision = interrupt("Accept interpretation? [a/e/n]")
 
     if decision.strip().lower() == "a":
         intent = state["intent"]
@@ -104,14 +102,14 @@ def route_review(
         return Command(goto="plan_research", update={"approved_intent": approved})
 
     elif decision.strip().lower() == "e":
-        feedback = interrupt("Co chcesz zmienić?")
+        feedback = interrupt("What do you want to change?")
         return Command(goto="refine_intent", update={"user_feedback": feedback})
 
     elif decision.strip().lower() == "n":
         hint = interrupt(
-            "Wypisz uwagi co do intepretacji, aby model lepiej zintepretował zapytranie od nowa (Enter aby pominąć)"
+            "Describe what to clarify so the model can reinterpret from scratch (Enter to skip)"
         )
-        new_utterance = f"{state['user_utterance']}\n\nDodatkowe doprecyzowanie: {hint}"
+        new_utterance = f"{state['user_utterance']}\n\nAdditional clarification: {hint}"
         return Command(goto="extract_intent", update={"user_utterance": new_utterance})
 
     else:

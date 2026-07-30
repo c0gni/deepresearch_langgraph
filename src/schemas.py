@@ -1,11 +1,12 @@
 """definition of structures"""
 
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 # ---------------------------------------------------------------------------
-# Pydantic schemas — First recognition
+# Pydantic schemas — First Intent Recognition
 # ---------------------------------------------------------------------------
 
 
@@ -68,12 +69,21 @@ class IntentPatch(BaseModel):
     )
 
 
-# ---------------------------------------------------------------------------
-# Preplaning schemas
-# ---------------------------------------------------------------------------
 class FeedbackEntry(BaseModel):
     kind: Literal["edit", "reinterpret"]
     content: str
+
+
+# ---------------------------------------------------------------------------
+# PLANING SCHEMAS
+# ---------------------------------------------------------------------------
+
+
+class GoalStatus(StrEnum):
+    PENDING = "pending"
+    IN_PROGRESS = ("in_progress",)
+    DONE = "done"
+    BLOCKED = "blocked"
 
 
 class GoalUnit(BaseModel):

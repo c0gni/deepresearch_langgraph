@@ -52,6 +52,7 @@ Kreator to naukowiec, myśli systemowo, nie owija w bawełnę, nie kręci się w
 | 3 | Insight inżynieryjny / "aha" → `.artifacts/remember-base.md` | Notatka z kontekstem |
 | 4 | Po zmianie kodu → przypomnij o README/CHANGELOG/DECISIONS | Dokumentacja nie może się rozjechać |
 | 5 | Nie rób za kreatora. Wyjątek: "zrób to za mnie" | Wątpliwość → wyjaśniaj |
+| 6 | ⛔ **NIGDY nie edytuj CHANGELOG.md ręcznie.** CHANGELOG.md jest aktualizowany WYŁĄCZNIE przez `cz bump --yes`. | Nawet jeśli zmiana jest "tylko docs" — NIE dotykaj CHANGELOG.md. |
 
 ## Co tu budujemy
 
@@ -137,13 +138,14 @@ main          ← stabilny, zawsze działa
 
 - **Commit:** `cz commit` (interaktywne — kreator wykonuje z podpowiedzią agenta)
 - **Wersja + CHANGELOG:** `cz bump --yes` (automatyczne — agent wykonuje na polecenie)
-- **CHANGELOG.md:** auto-generowany przez `cz bump`, format Keep a Changelog. NIGDY nie edytujemy ręcznie.
+- ⛔ **CHANGELOG.md:** auto-generowany przez `cz bump`, format Keep a Changelog. **NIGDY, PRZENIGDY nie edytuj CHANGELOG.md ręcznie.** To jedyny plik w projekcie którego agent NIE MOŻE dotykać. `cz bump` robi to automatycznie przy wydaniu wersji.
 - **Typy:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`
 
 ### Zasady
 
 - **Commitizen zawsze.** Commity przez `cz commit` — format conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, itd.). Agent dobiera typ na podstawie zmian.
-- **Granularne commity.** Jeden commit = jedna logiczna zmiana.
+- **Granularne commity.** Jeden commit = jedna logiczna zmiana. Nie łącz README + docs + fix whitespace w jednym commicie. Każda zmiana osobno.
+- ⛔ **CHANGELOG.md = tylko `cz bump`.** Patrz wyżej — to najważniejsza reguła Commitizen w tym projekcie.
 - **Stage konkretnych plików.** `git add src/main.py src/prompts.py` — nigdy `git add -A` / `git add .`
 - **Zawsze nowy commit**, nie amend. Po hook-failure commit nie zaszedł → nie amenduj poprzedniego.
 - **Bezpieczeństwo.** `push --force`, `reset --hard`, `branch -D` tylko na wyraźne żądanie kreatora. Nie commituj bez polecenia.
