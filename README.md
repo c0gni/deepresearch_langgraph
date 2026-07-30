@@ -1,40 +1,122 @@
-# DeepResearch
+# DeepResearch LangGraph
 
-Projekt agenta AI, szukającego źródeł, a z nich informacji na zadany temat.
+[![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
+[![LangGraph](https://img.shields.io/badge/langgraph-1.2+-green.svg)](https://langchain-ai.github.io/langgraph/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
 
-## Założenia projektowe
+A custom **deep research** system built on [LangGraph](https://langchain-ai.github.io/langgraph/) — a state machine giving full control over the research flow. The system is **domain-neutral** — no prompt, schema, or node hardcodes a domain.
 
-Jest przewidziany kilku stopniowy flow, dzielący się na:
+## Architecture
 
-1. Rozpoznanie wstępne.
-2. Planowanie researchu.
-3. Research.
-4. Ustrukturyzowanie i sformatowanie wyniku.
+The system implements a multi-stage research pipeline:
 
-Każdy z punktów jest osobno przygotowanym etapem.
+```mermaid
+graph TD
+    A[🗣️ User Query] --> B[🔍 extract_intent]
+    B --> C[📋 present_intent]
+    C --> D{👤 route_review}
+    D -- accept --> E[📐 plan_research]
+    D -- edit --> F[✏️ refine_intent]
+    D -- restart --> B
+    F --> C
+    E --> G[🔬 Research]
+    G --> H[📝 Synthesis]
+```
 
-### Rozpoznanie wstępne
+### Stages
 
-Struktura `InitialRecognition` wyróżnia 4 pola:
+| Stage | Node | Responsibility |
+|-------|------|----------------|
+| **1. Recognition** | `extract_intent` | Extract `InitialRecognition` from user query — main goal, intermediate goals, context, intent frame |
+| **2. Presentation** | `present_intent` | Synthesize recognition into `IntentPresentation` — a coherent "I understand you want to…" |
+| **3. Review (HITL)** | `route_review` | Human-in-the-loop — user accepts (`a`), edits (`e`), or resets (`n`) the interpretation |
+| **4. Planning** | `plan_research` | (WIP) Decompose approved intent into `GoalUnit` — a tree of research tasks |
+| **5. Research** | — | (WIP) Parallel research per intermediate goal |
+| **6. Synthesis** | — | (WIP) Structure and format the final result |
 
-**main_goal** - główny cel użytkownika  
-**intermediate_goals** - cele pośrednie — co user musi zrozumieć i zrobić żeby cel osiągnąć  
-**context** - warunki interpretacyjne — ograniczenia, preferencje, pośrednie środki do celu  
-**intent_frame** - rama zadania — jaki typ badania to jest i jak pola się ze sobą wiążą
+### Data Structures
 
-Zasada: model wyciąga **literalnie tylko to co jest w zapytaniu** — nie dopisuje własnej wiedzy.
+```python
+# src/schemas.py
 
-### Prezentacja interpretacji
+InitialRecognition   # Intent recognition: main_goal, goals, context, intent_frame
+IntentPresentation   # User-facing presentation: understanding
+IntentPatch          # Partial recognition update (all fields Optional)
+ApprovedIntent       # Accepted intent + feedback history
+GoalUnit             # Single research task with dependencies
+```
 
-Po rozpoznaniu, node `present_intent` generuje strukturę `IntentPresentation` z polem `understanding` — model syntetyzuje wszystkie 4 pola `InitialRecognition` w spójny opis: "rozumiem, że chcesz...". Pokazywane userowi do zatwierdzenia.
+### Graph State
 
-User może:
-- **a** — zaakceptować i przejść dalej
-- **e** — poprawić konkretny aspekt interpretacji (idzie do `refine_intent` który patches `InitialRecognition`)
-- **n** — doprecyzować zapytanie od nowa (oryginalne zapytanie + doprecyzowanie trafia ponownie do `extract_intent`)
+`AgentGraph` (`src/state.py`) — a `TypedDict` carrying the full pipeline state across all stages. Uses `NotRequired` for fields that appear mid-pipeline.
 
-### Znana zła decyzja do zmiany
+## Installation
 
-`IntentPresentation` zawiera pole `expanded_query` — rozszerzone zapytanie generowane przez model na podstawie `InitialRecognition`. Problem: model uzupełnia je własną wiedzą (halucynacje domenowe), co jest sprzeczne z filozofią Stage 2 który ma być tylko lustrem intencji usera, nie researchu.
+```bash
+# Clone
+git clone <repo-url>
+cd deepresearch_langgraph
 
-Do zmiany: `expanded_query` powinno zniknąć z `IntentPresentation`. Rola rozszerzonych zapytań przechodzi do Stage 3 (Research) — gdzie per każdy `intermediate_goal` generowane jest zapytanie do `web_search`, już po zatwierdzeniu intencji przez usera.
+# Install dependencies
+uv sync
+
+# Environment variables (.env)
+cp .env.example .env
+# Fill in: DEEPSEEK_API_KEY, TAVILY_API_KEY
+```
+
+## Usage
+
+```bash
+uv run python -m src.main
+```
+
+The program loads a query from `QUERY_TB303` (example in `src/prompts.py`), runs it through the intent recognition flow, presents the interpretation, and waits for user input (`a`/`e`/`n`).
+
+## Project Structure
+
+```
+deepresearch_langgraph/
+├── src/
+│   ├── main.py              # Graph build, compilation, invoke loop
+│   ├── config.py            # LLM (DeepSeek), checkpointer (SQLite)
+│   ├── state.py             # AgentGraph TypedDict
+│   ├── schemas.py           # Pydantic V2 — all data structures
+│   ├── nodes.py             # Graph node functions
+│   ├── prompts.py           # ChatPromptTemplate + sample queries
+│   └── utils/
+│       └── prompts_view.py  # Rich — prompt and structure visualization
+├── docs/
+│   └── index.md             # Documentation (Zensical)
+├── pyproject.toml           # Dependencies, ruff, ty, commitizen
+├── zensical.toml            # Zensical configuration
+├── CHANGELOG.md             # Keep a Changelog (auto via commitizen)
+└── README.md
+```
+
+## Tech Stack
+
+| Tool | Role |
+|------|------|
+| **LangGraph** | State machine, graph compilation and execution |
+| **LangChain** | LLM abstractions, structured output, prompt templates |
+| **DeepSeek** | LLM model (`deepseek-chat`) |
+| **Pydantic V2** | All data schemas |
+| **SQLite** | LangGraph checkpointer (state persistence) |
+| **Rich** | Terminal prompt visualization |
+| **Ruff** | Linting + formatting |
+| **Commitizen** | Conventional commits + auto-CHANGELOG |
+| **Zensical** | Documentation (docs-as-code, Rust) |
+
+## Documentation
+
+Full documentation: [`docs/`](docs/index.md) (generated by [Zensical](https://zensical.org)).
+
+## Development
+
+```bash
+uv run ruff check src/        # lint
+uv run ruff format src/       # format
+uv run ty check src/          # type-check
+uv run python -m src.main     # run
+```
