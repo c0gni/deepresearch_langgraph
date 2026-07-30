@@ -10,3 +10,8 @@ wheels/
 .venv
 .env
 .vscode/
+*.code-workspace
+.playwright-mcp/
+
+# Zensical build output
+site/

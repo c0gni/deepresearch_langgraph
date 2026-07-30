@@ -6,8 +6,22 @@
   "python.languageServer": "Pylance",
   "ty.disableLanguageServices": true,
   "mypy-type-checker.ignorePatterns": ["**"],
-  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.typeCheckingMode": "off",
   "python.analysis.inlayHints.variableTypes": true,
   "python.analysis.inlayHints.functionReturnTypes": true,
-  "python.analysis.inlayHints.callArgumentNames": "all"
+  "python.analysis.inlayHints.callArgumentNames": "all",
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportTypedDictNotRequiredAccess": "none"
+  },
+  "ruff.organizeImports": true,
+  "ruff.fixOnSave": true,
+  "[python]": {
+    "editor.codeLens": false,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "explicit",
+      "source.organizeImports": "explicit"
+    }
+  }
 }
