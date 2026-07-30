@@ -1,6 +1,6 @@
 [project]
 site_name = "deepresearch_langgraph"
-site_description = "Własny system deepresearch w LangGraph — dokumentacja projektu"
+site_description = "Custom deep research system in LangGraph — project documentation"
 site_author = "Dominik (C0gni)"
 
 [plugins]

@@ -90,7 +90,7 @@ def show_markup(text: str, title: str = "Panel", border_style: str = "blue"):
     """Display text WITH Rich markup in a Panel."""
     console.print(
         Panel(
-            Text.from_markup(text),  # <-- jedyna różnica vs show_prompt
+            Text.from_markup(text),  # <-- only difference vs show_prompt
             title=f"[bold green]{title}[/bold green]",
             border_style=border_style,
             padding=(1, 2),

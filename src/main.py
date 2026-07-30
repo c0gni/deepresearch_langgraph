@@ -17,7 +17,7 @@ load_dotenv()
 
 
 # ---------------------------------------------------------------------------
-# Graph Compile
+# Graph Build and Compile
 # ---------------------------------------------------------------------------
 
 builder = StateGraph(AgentGraph)  # type: ignore[arg-type]
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     intent = cast("InitialRecognition", result["intent"])
     presentation = cast("IntentPresentation", result["presentation"])
     print(f"{'\n' * 2}=== INTENT ===\n")
-    print(f"Cel główny: {intent.main_goal}")
-    print(f"Cele poboczne: {intent.goals}")
-    print(f"Kontekst: {intent.context}")
-    print(f"Forma: {intent.intent_frame}")
+    print(f"Main goal: {intent.main_goal}")
+    print(f"Intermediate goals: {intent.goals}")
+    print(f"Context: {intent.context}")
+    print(f"Intent frame: {intent.intent_frame}")
