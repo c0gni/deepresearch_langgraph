@@ -61,10 +61,6 @@ quote-style = "double"
 indent-style = "space"
 line-ending = "auto"
 
-[tool.ty]
-python-version = "3.13"
-target-version = "3.13"
-
 [tool.commitizen]
 name = "cz_conventional_commits"
 version = "0.2.0"

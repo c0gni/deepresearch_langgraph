@@ -15,3 +15,13 @@ wheels/
 
 # Zensical build output
 site/
+
+# Artifacts (personal session notes)
+artifacts/
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
