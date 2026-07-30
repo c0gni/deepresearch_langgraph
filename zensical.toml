@@ -1,0 +1,19 @@
+[project]
+site_name = "deepresearch_langgraph"
+site_description = "Własny system deepresearch w LangGraph — dokumentacja projektu"
+site_author = "Dominik (C0gni)"
+
+[plugins]
+"markdown" = {}
+
+[markdown]
+extensions = [
+    "pymdownx.highlight",
+    "pymdownx.superfences",
+    "pymdownx.details",
+    "toc",
+    "tables",
+]
+
+[search]
+lang = ["en", "pl"]
