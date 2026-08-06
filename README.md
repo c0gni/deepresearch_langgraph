@@ -74,7 +74,7 @@ cp .env.example .env
 uv run python -m src.main
 ```
 
-The program loads a query from `QUERY_TB303` (example in `src/prompts.py`), runs it through the intent recognition flow, presents the interpretation, and waits for user input (`a`/`e`/`n`).
+The program loads a query from `QUERY_TB303` (example in `queries/tb303.md`), runs it through the intent recognition flow, presents the interpretation, and waits for user input (`a`/`e`/`n`).
 
 ## Project Structure
 
