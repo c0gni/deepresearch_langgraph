@@ -11,61 +11,60 @@ from pydantic import BaseModel, Field
 
 
 class InitialRecognition(BaseModel):
-    """A preliminary assessment of what the user wants to achieve, what the primary and secondary goals are, and what additional information should be gathered"""
+    """Structured extraction of user intent from a research query."""
 
     main_goal: str = Field(
-        description="The user's ultimate goal. The field should contain exactly one complete sentence that directly reflects the user's intent as expressed in the query."
-    )
-    goals: list[str] = Field(
-        description="Each goals that user must understand and do in order to achieve the main goal, include whole goals here.  "
+        description="The user's ultimate goal as exactly one complete sentence. "
+        "Do NOT infer or add knowledge beyond what is literally stated."
     )
     context: list[str] = Field(
-        description="Interpretive conditions that narrow the scope of how the goal is understood. For example, if a user suggests indirect means of achieving a goal or expresses preferences in a query, these can be classified as interpretive conditions"
+        default_factory=list,
+        description="Interpretive conditions narrowing how the goal is understood. "
+        "Examples: language preference, constraints, indirect means. "
+        "Extract only what is literally stated in the query.",
     )
     intent_frame: str = Field(
-        description="""\
-                              What kind of research does the user expect?
-                              Extract intent_frame as a concise description of the task frame:
-                              what kind of task this is, how the main goal and intermediate goals relate,
-                              and what role the context plays.
-                              """
+        description="Research type: comparison, technical deep-dive, how-to guide, "
+        "exploratory survey, or other. Explains how main goal and context relate."
     )
 
 
 class IntentPresentation(BaseModel):
-    """Providing the user with an understanding of the structure and the user's intent, as well as supporting the correction function via the InitialRecognition structure patch"""
+    """Natural-language synthesis of recognized intent for human review."""
 
     understanding: str = Field(
-        description="How the model understands the user's request — in natural language, "
-        "inferring from all fields of the recognition structure. "
-        "Should read like: 'I understand that you want to...' "
-        "Must not simply restate fields — synthesize them into a coherent picture."
+        description="How the model understands the request in natural language. "
+        "Synthesize all recognition fields into one coherent description. "
+        "Start with: 'I understand that you want to...' "
+        "Do NOT restate fields separately — weave them together."
+    )
+
+
+class GoalsOutput(BaseModel):
+    """Intermediate research goals generated from query and initial recognition."""
+
+    goals: list[str] = Field(
+        description="Intermediate goals the user must achieve to reach the main goal. "
+        "Each goal is one concrete sentence stating what to research, understand, or do. "
+        "Ordered logically: understanding → analysis → application. "
     )
 
 
 class IntentPatch(BaseModel):
-    """A copy of the InitialRecognition structure that allows specific fields to be corrected after the user has provided further details"""
+    """Partial recognition update (all fields Optional)."""
 
     main_goal: str | None = Field(
         default=None,
-        description="The user's ultimate goal. The field should contain exactly one complete sentence that directly reflects the user's intent as expressed in the query.",
-    )
-    goals: list[str] | None = Field(
-        default=None,
-        description="Each goals that user must understand and do in order to achieve the main goal, include whole goals here.  ",
+        description=InitialRecognition.model_fields["main_goal"].description,
     )
     context: list[str] | None = Field(
-        default=None,
-        description="Interpretive conditions that narrow the scope of how the goal is understood. For example, if a user suggests indirect means of achieving a goal or expresses preferences in a query, these can be classified as interpretive conditions",
+        default=None, description=InitialRecognition.model_fields["context"].description
     )
     intent_frame: str | None = Field(
-        default=None,
-        description="""\
-                              What kind of research does the user expect?
-                              Extract intent_frame as a concise description of the task frame:
-                              what kind of task this is, how the main goal and intermediate goals relate,
-                              and what role the context plays.
-                              """,
+        default=None, description=InitialRecognition.model_fields["intent_frame"].description
+    )
+    goals: list[str] | None = Field(
+        default=None, description=GoalsOutput.model_fields["goals"].description
     )
 
 
@@ -74,6 +73,8 @@ class FeedbackEntry(BaseModel):
     content: str
 
 
+# exact declaration to abiod bug has no member
+
 # ---------------------------------------------------------------------------
 # PLANING SCHEMAS
 # ---------------------------------------------------------------------------
@@ -81,7 +82,7 @@ class FeedbackEntry(BaseModel):
 
 class GoalStatus(StrEnum):
     PENDING = "pending"
-    IN_PROGRESS = ("in_progress",)
+    IN_PROGRESS = "in_progress"
     DONE = "done"
     BLOCKED = "blocked"
 
@@ -94,8 +95,9 @@ class GoalUnit(BaseModel):
     success_condition: str
 
     depends_on: list[str] = Field(default_factory=list)
-    related_context: list[str] = []
-    unresolved_aspects: list[str] = []
+
+    related_context: list[str] = Field(default_factory=list)
+    unresolved_aspects: list[str] = Field(default_factory=list)
 
 
 class ApprovedIntent(BaseModel):
