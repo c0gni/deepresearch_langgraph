@@ -1,6 +1,6 @@
 [project]
 name = "deepresearch-langgraph"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deep research agent built with LangGraph"
 requires-python = ">=3.13"
 dependencies = [
@@ -64,7 +64,7 @@ line-ending = "auto"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.2.0"
+version = "0.3.0"
 version_provider = "commitizen"
 version_scheme = "pep440"
 version_files = [
