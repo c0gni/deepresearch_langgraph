@@ -1,3 +1,18 @@
+## v0.3.0 (2026-08-06)
+
+### Feat
+
+- **graph**: add generate_goals node between extract_intent and present_intent
+
+### Refactor
+
+- **data**: moved query from code to separate file
+- **prompts**: English XML-structured prompts, add GENERATE_GOALS_PROMPT
+- **config**: multi-provider LLM factory with ollama and deepseek
+- **schemas**: separate goals from InitialRecognition add GoalsOutput
+- **lang**: translate all code comments, UI strings, and config to English
+- **config**: add markdownlint and Zenical documentation
+
 ## v0.2.0 (2026-07-30)
 
 ### BREAKING CHANGE

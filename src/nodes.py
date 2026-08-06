@@ -3,9 +3,21 @@ from typing import Literal, cast
 from langgraph.graph import END
 from langgraph.types import Command, interrupt
 
-from .config import LLM_AG
-from .prompts import INTENT_PROMPT, PRESENT_ASSUMPTIONS_PROMPT, REFINE_INTENT_PROMPT
-from .schemas import ApprovedIntent, GoalUnit, InitialRecognition, IntentPatch, IntentPresentation
+from .config import LLM_INSTANCE
+from .prompts import (
+    GENERATE_GOALS_PROMPT,
+    INTENT_PROMPT,
+    PRESENT_ASSUMPTIONS_PROMPT,
+    REFINE_INTENT_PROMPT,
+)
+from .schemas import (
+    ApprovedIntent,
+    GoalsOutput,
+    GoalUnit,
+    InitialRecognition,
+    IntentPatch,
+    IntentPresentation,
+)
 from .state import AgentGraph
 from .utils.prompts_view import show_markup, show_prompt
 
@@ -15,32 +27,44 @@ def extract_intent(state: AgentGraph) -> dict:
     messages = INTENT_PROMPT.format_messages(user_query=state["user_utterance"])
     intent = cast(
         "InitialRecognition",
-        LLM_AG.with_structured_output(InitialRecognition).invoke(messages),
+        LLM_INSTANCE.with_structured_output(InitialRecognition).invoke(messages),
     )
     return {"intent": intent}
+
+
+def generate_goals(state: AgentGraph) -> dict:
+    intent = state["intent"]
+
+    messages = GENERATE_GOALS_PROMPT.format_messages(
+        user_query=state["user_utterance"],
+        main_goal=intent.main_goal,
+        context=intent.context,
+        intent_frame=intent.intent_frame,
+    )
+    goals = cast("GoalsOutput", LLM_INSTANCE.with_structured_output(GoalsOutput).invoke(messages))
+
+    return {"goals": goals.goals}
 
 
 # ======= PRESENT WHAT AGENT UNDERSTOOD ========
 def present_intent(state: AgentGraph) -> dict:
     """Stage 2: present interpretation of intent and structure to user"""
     intent = state["intent"]
+    goals = state["goals"]
     messages = PRESENT_ASSUMPTIONS_PROMPT.format_messages(
         user_query=state["user_utterance"],
         main_goal=intent.main_goal,
-        intermediate_goals="\n".join(f"- {g}" for g in intent.goals),
+        goals=goals,
         context="\n".join(f"- {c}" for c in intent.context),
         intent_frame=intent.intent_frame,
     )
     result = cast(
         "IntentPresentation",
-        LLM_AG.with_structured_output(IntentPresentation).invoke(messages),
+        LLM_INSTANCE.with_structured_output(IntentPresentation).invoke(messages),
     )
 
     recognition_text = (
         f"[bold cyan]Main goal:[/bold cyan] {intent.main_goal}\n\n"
-        f"[bold cyan]Intermediate goals:[/bold cyan]\n"
-        + "\n".join(f"  • {g}" for g in intent.goals)
-        + "\n\n"
         "[bold cyan]Context:[/bold cyan]\n" + "\n".join(f"  • {c}" for c in intent.context) + "\n\n"
         f"[bold cyan]Intent frame:[/bold cyan] {intent.intent_frame}"
     )
@@ -52,19 +76,19 @@ def present_intent(state: AgentGraph) -> dict:
 
 
 def refine_intent(state: AgentGraph) -> dict:
-    print("DEBUG user_feedback:", state.get("user_feedback"))
-    print("DEBUG full state keys: \n\n\n", list(state.keys()))
     intent = state["intent"]
+    goals = state["goals"]
     presentation = state["presentation"]
+
     messages = REFINE_INTENT_PROMPT.format_messages(
         understanding=presentation.understanding,
         main_goal=intent.main_goal,
-        intermediate_goals="\n".join(f"- {g}" for g in intent.goals),
+        intermediate_goals="\n".join(f"- {g}" for g in goals),
         context="\n".join(f"- {c}" for c in intent.context),
         intent_frame=intent.intent_frame,
         user_feedback=state.get("user_feedback", ""),
     )
-    patch = cast("IntentPatch", LLM_AG.with_structured_output(IntentPatch).invoke(messages))
+    patch = cast("IntentPatch", LLM_INSTANCE.with_structured_output(IntentPatch).invoke(messages))
     refined = InitialRecognition(**{**intent.model_dump(), **patch.model_dump(exclude_none=True)})
     return {"intent": refined}
 
@@ -82,16 +106,17 @@ def route_review(
 
     if decision.strip().lower() == "a":
         intent = state["intent"]
-        goals_units = [
-            GoalUnit(
-                goal_id=f"G{i}",
-                kind="main" if i == 0 else "intermediate",
-                statement=intent.main_goal if i == 0 else g,
-                role_in_user_goal="",
-                success_condition="",
-            )
-            for i, g in enumerate([intent.main_goal, *intent.goals])
-        ]
+        goals = state["goals"]
+        # goals_units = [
+        #     GoalUnit(
+        #         goal_id=f"G{i}",
+        #         kind="main" if i == 0 else "intermediate",
+        #         statement=intent.main_goal if i == 0 else g,
+        #         role_in_user_goal="",
+        #         success_condition="",
+        #     )
+        #     for i, g in enumerate([intent.main_goal, *goals])
+        # ]
         approved = ApprovedIntent(
             original_utterance=state["user_utterance"],
             initial_recognition=intent,

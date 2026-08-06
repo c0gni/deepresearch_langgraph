@@ -1,6 +1,6 @@
 [project]
 name = "deepresearch-langgraph"
-version = "0.2.0"
+version = "0.3.0"
 description = "Deep research agent built with LangGraph"
 requires-python = ">=3.13"
 dependencies = [
@@ -48,6 +48,7 @@ select = [
 ]
 ignore = [
     "E501",  # line-too-long — handled by formatter
+    "F401",  # unused-import — keep imports for clarity even if unused
 ]
 
 [tool.ruff.lint.isort]
@@ -61,13 +62,9 @@ quote-style = "double"
 indent-style = "space"
 line-ending = "auto"
 
-[tool.ty]
-python-version = "3.13"
-target-version = "3.13"
-
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.2.0"
+version = "0.3.0"
 version_provider = "commitizen"
 version_scheme = "pep440"
 version_files = [

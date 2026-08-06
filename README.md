@@ -15,35 +15,38 @@ graph TD
     A[🗣️ User Query] --> B[🔍 extract_intent]
     B --> C[📋 present_intent]
     C --> D{👤 route_review}
-    D -- accept --> E[📐 plan_research]
+    D -- accept --> E[🎯 generate_goals]
     D -- edit --> F[✏️ refine_intent]
     D -- restart --> B
     F --> C
-    E --> G[🔬 Research]
-    G --> H[📝 Synthesis]
+    E --> G[📐 build_task_tree]
+    G --> H[🔬 Research]
+    H --> I[📝 Synthesis]
 ```
 
 ### Stages
 
 | Stage | Node | Responsibility |
 |-------|------|----------------|
-| **1. Recognition** | `extract_intent` | Extract `InitialRecognition` from user query — main goal, intermediate goals, context, intent frame |
+| **1. Recognition** | `extract_intent` | Extract `InitialRecognition` from user query — main goal, context, intent frame |
 | **2. Presentation** | `present_intent` | Synthesize recognition into `IntentPresentation` — a coherent "I understand you want to…" |
 | **3. Review (HITL)** | `route_review` | Human-in-the-loop — user accepts (`a`), edits (`e`), or resets (`n`) the interpretation |
-| **4. Planning** | `plan_research` | (WIP) Decompose approved intent into `GoalUnit` — a tree of research tasks |
-| **5. Research** | — | (WIP) Parallel research per intermediate goal |
-| **6. Synthesis** | — | (WIP) Structure and format the final result |
+| **4. Goals** | `generate_goals` | (WIP) From approved intent, generate `GoalsOutput` — a list of goal strings appended to recognition context |
+| **5. Approved Intent** | — | (WIP) Combine recognition + goals into `ApprovedIntent`, build task tree |
+| **6. Research** | — | (WIP) Parallel research per goal |
+| **7. Synthesis** | — | (WIP) Structure and format the final result |
 
 ### Data Structures
 
 ```python
 # src/schemas.py
 
-InitialRecognition   # Intent recognition: main_goal, goals, context, intent_frame
+InitialRecognition   # Intent recognition: main_goal, context, intent_frame
 IntentPresentation   # User-facing presentation: understanding
 IntentPatch          # Partial recognition update (all fields Optional)
 ApprovedIntent       # Accepted intent + feedback history
-GoalUnit             # Single research task with dependencies
+GoalsOutput          # (WIP) Generated goals from approved intent — list of goal strings
+GoalUnit             # (WIP) Single research task with dependencies and status
 ```
 
 ### Graph State
@@ -71,7 +74,7 @@ cp .env.example .env
 uv run python -m src.main
 ```
 
-The program loads a query from `QUERY_TB303` (example in `src/prompts.py`), runs it through the intent recognition flow, presents the interpretation, and waits for user input (`a`/`e`/`n`).
+The program loads a query from `QUERY_TB303` (example in `queries/tb303.md`), runs it through the intent recognition flow, presents the interpretation, and waits for user input (`a`/`e`/`n`).
 
 ## Project Structure
 

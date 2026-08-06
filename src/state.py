@@ -7,6 +7,7 @@ class AgentGraph(TypedDict):
     # ========= STAGE 1 - Initial Intent Recognition ============
     user_utterance: str
     intent: NotRequired[InitialRecognition]
+    goals: NotRequired[list[str]]
     presentation: NotRequired[IntentPresentation]
     # preplaning
     user_feedback: NotRequired[str]

@@ -1,8 +1,8 @@
 ---
 name: LangGraph Dev
 description: "Use when programming with LangGraph: building graphs, defining state, adding nodes/edges, checkpointing, streaming, human-in-the-loop, subgraphs, multi-agent patterns, deploying to LangSmith, debugging graph execution, or any LangGraph API questions. Also use when you need to add or configure MCP tools for the agent."
-tools: [read, search, edit, execute, web, todo]
-model: "Claude Sonnet 4.6 (copilot)"
+tools: [execute, read, agent, ms-python.python/getPythonEnvironmentInfo, ms-python.python/getPythonExecutableCommand, ms-python.python/installPythonPackage, ms-python.python/configurePythonEnvironment, ms-toolsai.jupyter/configureNotebook, ms-toolsai.jupyter/listNotebookPackages, ms-toolsai.jupyter/installNotebookPackages, VijayNirmal.playwright-mcp-relay/browser_close, VijayNirmal.playwright-mcp-relay/browser_resize, VijayNirmal.playwright-mcp-relay/browser_console_messages, VijayNirmal.playwright-mcp-relay/browser_handle_dialog, VijayNirmal.playwright-mcp-relay/browser_evaluate, VijayNirmal.playwright-mcp-relay/browser_file_upload, VijayNirmal.playwright-mcp-relay/browser_fill_form, VijayNirmal.playwright-mcp-relay/browser_install, VijayNirmal.playwright-mcp-relay/browser_press_key, VijayNirmal.playwright-mcp-relay/browser_type, VijayNirmal.playwright-mcp-relay/browser_navigate, VijayNirmal.playwright-mcp-relay/browser_navigate_back, VijayNirmal.playwright-mcp-relay/browser_network_requests, VijayNirmal.playwright-mcp-relay/browser_take_screenshot, VijayNirmal.playwright-mcp-relay/browser_snapshot, VijayNirmal.playwright-mcp-relay/browser_click, VijayNirmal.playwright-mcp-relay/browser_drag, VijayNirmal.playwright-mcp-relay/browser_hover, VijayNirmal.playwright-mcp-relay/browser_select_option, VijayNirmal.playwright-mcp-relay/browser_tabs, VijayNirmal.playwright-mcp-relay/browser_wait_for, edit, search, web, browser, 'cloudflare-docs/*', 'deepwiki/*', 'github/*', 'langchain-docs/*', todo]
+model: deepseek-v4-flash:cloud (ollama-models)
 argument-hint: "Describe the LangGraph feature or graph you want to build"
 ---
 
