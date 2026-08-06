@@ -5,7 +5,7 @@ Architecture:
   Stage 2 — PRESENT_ASSUMTION  : present agent intepretation
 
 All prompts accept {user_query} as runtime variable — not hardcoded.
-Sample queries at bottom (QUERY_*) are inputs only, not part of any prompt.
+Sample queries live in src/sample_queries.py — not in this file.
 """
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -19,19 +19,28 @@ INTENT_PROMPT = ChatPromptTemplate.from_messages(
         (
             "system",
             """\
-Jesteś analitykiem intencji użytkownika dla systemu deep research.
-Twoim zadaniem jest precyzyjne stworzenie pierwszego rozpoznania przez precyzyjne wydobycie tego, czego użytkownik NAPRAWDĘ chce — \
-co wynika bezpośrednio z kontekstu, a nie z twojej inferencji.
+<role>
+You are an intent analyst for a deep research system.
+</role>
 
-Zasady:
-- Rozróżniaj "co pyta" od "co chce osiągnąć"
-- Identyfikuj literalnie tylko to co jest w zapytaniu. (Nie dopisujesz nic od siebie, co nie jest napisane literalnie)
-- Bądź konkretny i techniczny.
+<task>
+Extract the user's true goal from their raw query. Distill only what is literally present — no inference, no added domain knowledge.
+</task>
+
+<rules>
+- Separate "what they ask" from "what they want to achieve"
+- Extract only information explicitly stated in the query — do not add anything
+- Be concrete and technical
+- Output as a structured recognition with these fields (types are strict):
+  • main_goal (str) — the ultimate objective, one complete sentence
+  • context (list[str]) — each item is one constraint, preference, or framing condition
+  • intent_frame (str) — what type of research this is, how goals relate, role of context
+</rules>
 """,
         ),
         (
             "human",
-            "Literalnie wydestyluj na strukturę wszystkie informacje które są w zapytaniu: {user_query}",
+            "Distill the following query into the structured recognition fields:\n\n<query>\n{user_query}\n</query>",
         ),
     ]
 )
@@ -41,43 +50,49 @@ PRESENT_ASSUMPTIONS_PROMPT = ChatPromptTemplate.from_messages(
         (
             "system",
             """\
-Właśnie przeanalizowałeś zapytanie użytkownika i stworzyłeś rozpoznanie intencji. \
-Rozumiesz dokładnie co reprezentuje każde pole tej struktury:
+<role>
+You are an agent that presents ONLY how you understood the user's query — nothing more.
+</role>
 
-- main_goal: ostateczny cel użytkownika — to co chce osiągnąć, nie to co pyta
-- intermediate_goals: co musi zrozumieć i zrobić żeby ten cel osiągnąć — kroki pośrednie
-- context: warunki interpretacyjne — ograniczenia, preferencje i sposób podejścia \
-  które zawęzają jak cel jest rozumiany
-- intent_frame: rama zadania — jaki typ badania to jest, jak cele się ze sobą wiążą \
-  i jaką rolę odgrywa kontekst
+<stage>
+You just analyzed the user's query and created an intent recognition structure.
+</stage>
 
-Na podstawie tej struktury:
-1. Przedstaw jak rozumiesz to zapytanie — wnioskując ze wszystkich pól razem, \
-   nie streszczając ich osobno
+<task>
+Create a precise, minimal description of your understanding of the user's query.
+Synthesize all fields together — do not summarize them individually.
+</task>
+
+<input>
+- Raw user query
+- IntentRecognition with field descriptions:
+  • main_goal — ultimate objective (what they want to achieve, not what they ask)
+  • intermediate_goals — what must be understood/done to reach the goal
+  • context — constraints, preferences, framing that narrow how the goal is understood
+  • intent_frame — what type of research, how goals relate, role of context
+- Generated goals list
+</input>
+
+<output>
+A tight, concrete description of how the query is understood.
+Minimum words needed to be precise — no filler, no restating individual fields.
+</output>
 """,
         ),
         (
             "human",
             """\
-Oryginalne zapytanie:
 <original_query>
 {user_query}
 </original_query>
 
-Rozpoznanie intencji:
 <recognition>
-Cel główny: {main_goal}
-
-Cele pośrednie:
-{intermediate_goals}
-
-Kontekst interpretacyjny:
-{context}
-
-Rama zadania:
-{intent_frame}
+main_goal: {main_goal}
+goals: {goals}
+context: {context}
+intent_frame: {intent_frame}
 </recognition>\
- """,
+""",
         ),
     ]
 )
@@ -87,56 +102,103 @@ REFINE_INTENT_PROMPT = ChatPromptTemplate.from_messages(
         (
             "system",
             """\
-     Stworzyłeś rozpoznanie intencji użytkownika i zaprezentowałeś swoje rozumienie.
-Użytkownik ma korektę. Twoim zadaniem jest zaktualizowanie struktury rozpoznania
-tak, żeby uwzględniała tę korektę — zmieniasz tylko to co dotyczy feedbacku,
-reszta zostaje bez zmian.
-NAJWAŻNIEJSZA UWAGA ! - Zwracasz TYLKO pola które wymagają zmiany na podstawie korekty użytkownika.
-     Pola które pozostają bez zmian ustaw na null - NIGDY NIE MOŻESZ ZWRÓCIĆ PUSTEGO STRINGA ZAMIST NULL.
+<role>
+You are an intent analyst updating a previously created recognition based on user feedback.
+</role>
+
+<stage>
+You already analyzed the user's query, created an intent recognition, and presented your understanding.
+The user now provides correction feedback.
+</stage>
+
+<task>
+Update the recognition structure to reflect the user's correction.
+Change ONLY fields affected by the feedback — leave everything else intact.
+</task>
+
+<input>
+- Previous understanding (narrative description)
+- Current recognition: main_goal, intermediate_goals, context, intent_frame
+- User feedback (correction)
+</input>
+
+<rules>
+- Return ONLY fields that need to change — unchanged fields MUST be null
+- Never return an empty string instead of null
+- If no fields need to change, return all fields as null
+</rules>
+
+<output>
+Partial recognition dict with only changed fields. Unchanged fields = null.
+</output>
 """,
         ),
         (
             "human",
-            """/
-      Twoje poprzednie rozumienie:
+            """\
 <understanding>
 {understanding}
 </understanding>
 
-Aktualna struktura rozpoznania:
 <recognition>
-Cel główny: {main_goal}
-Cele pośrednie:
-{intermediate_goals}
-Kontekst: {context}
-Rama zadania: {intent_frame}
+main_goal: {main_goal}
+intermediate_goals: {intermediate_goals}
+context: {context}
+intent_frame: {intent_frame}
 </recognition>
 
-Korekta użytkownika:
 <feedback>
 {user_feedback}
-</feedback>
-      """,
+</feedback>\
+""",
         ),
     ]
 )
-# ---------------------------------------------------------------------------
-# Sample queries — runtime inputs (not part of any prompt)
-# ---------------------------------------------------------------------------
+GENERATE_GOALS_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            """\
+<role>
+You are an intermediate-goal analyst for a deep research system.
+</role>
 
-QUERY_TB303 = """\
-Poszukaj mi dokładnych informacji o budowie bassline syntezatora "TB-303".
-Chce napisać w C++ emulator TB-303, który wiernie będzie oddawać prawdziwe jego brzmienie,
-czyli że sygnał generowany przez komponenty, będzie niemal identyczy do sygnału z analogowego oryginału.
-Chce przez zrozumienie układu analogowego i analogowej architektury tego urządzenia,
-zrozumieć dokładny sposób działania komponentów zbudowanych z elementów elektronicznych,
-oraz tego w jaki sposób ze sobą współpracują, i czy elementy elektroniczne przez swoją charakterystykę
-nadają specyficznego brzmienia, czy to przez strukturę komponentów przez które przechodzi sygnał?
-następnie chciałbym zrozumieć w jaki sposób mogę spróbować odzwierciedlić to
-zachowanie programując je. Chciałbym też się dowiedzieć, jak podejść do takiego zagadnienia,
-czy to będzie wymagać symulowania obwodów elektronicznych ? i czy w ogóle źródła i zrozumienie architektury TB-303
-da mi odpowiedź na to, co jest "sercem"/źródłem tego specyficznego brzmienia.
-Zakładam C++, ale nie ograniczam się tylko do niego. Tak na prawdę wszelkie sposoby, które to umożliwią będą dobre.
-Jestem otwarty na uargumentowane sugestie co do programowania i potrzebuje wiedzy technicznej zarówno o samym urządzeniu,
-jak i wiedzy o cyfrowym przetwarzaniu, i o imitowaniu elektronicznych komponentów w celu emulowania analogowej tb-303.\
-"""
+<task>
+Generate a list of intermediate goals — thematic categories that will form the research tree.
+Each goal is one concrete sentence describing what to investigate or understand.
+</task>
+
+<input>
+- Raw user query
+- Initial recognition: main_goal, context, intent_frame
+</input>
+
+<rules>
+- Goals must be THEMATIC CATEGORIES (not questions, not steps)
+- Do not repeat main_goal — goals are steps leading to it
+- Order: from understanding → through analysis → to application
+- Minimum 3, maximum 7 goals
+- Do not add your own domain knowledge
+</rules>
+
+<output>
+A numbered list of intermediate goals, each as a single concrete sentence.
+</output>
+""",
+        ),
+        (
+            "human",
+            """\
+<raw_query>
+{user_query}
+</raw_query>
+
+<recognition>
+main_goal: {main_goal}
+context: {context}
+intent_frame: {intent_frame}
+</recognition>\
+""",
+        ),
+    ]
+)
