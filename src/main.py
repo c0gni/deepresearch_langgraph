@@ -1,4 +1,4 @@
-import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from dotenv import load_dotenv
@@ -6,14 +6,21 @@ from langgraph.graph import START, StateGraph
 from langgraph.types import Command
 
 from .config import MEMORY, RUNN_CONF
-from .nodes import extract_intent, present_intent, refine_intent, route_review
-from .prompts import QUERY_TB303
+from .nodes import extract_intent, generate_goals, present_intent, refine_intent, route_review
 from .state import AgentGraph
+from .utils.prompts_view import show_markup, show_prompt
 
 if TYPE_CHECKING:
     from .schemas import InitialRecognition, IntentPresentation
 
 load_dotenv()
+
+
+# ---------------------------------------------------------------------------
+# Load sample query from file
+# ---------------------------------------------------------------------------
+
+QUERY_TB303 = (Path(__file__).parent.parent / "queries" / "tb303.txt").read_text().strip()
 
 
 # ---------------------------------------------------------------------------
@@ -23,13 +30,15 @@ load_dotenv()
 builder = StateGraph(AgentGraph)  # type: ignore[arg-type]
 
 builder.add_node("extract_intent", extract_intent)
+builder.add_node("generate_goals", generate_goals)
 builder.add_node("present_intent", present_intent)
 builder.add_node("route_review", route_review)
 builder.add_node("refine_intent", refine_intent)
 
 
 builder.add_edge(START, "extract_intent")
-builder.add_edge("extract_intent", "present_intent")
+builder.add_edge("extract_intent", "generate_goals")
+builder.add_edge("generate_goals", "present_intent")
 builder.add_edge("present_intent", "route_review")
 builder.add_edge("refine_intent", "present_intent")
 
@@ -47,21 +56,19 @@ if __name__ == "__main__":
         prompt = result["__interrupt__"][0].value
         user_input = input(f"{prompt}: ")
         result = graph.invoke(Command(resume=user_input), config=RUNN_CONF)
-    print("\n===DONE===")
 
-    g = graph.get_graph().draw_mermaid()
-
-    proc = subprocess.run(
-        ["mmdc", "-i", "-", "-o", "-", "-e", "png"],
-        input=g.encode(),
-        capture_output=True,
-    )
-    subprocess.run(["feh", "-"], input=proc.stdout)
+    show_prompt("✅ Graph execution complete", title="Done", border_style="green")
 
     intent = cast("InitialRecognition", result["intent"])
     presentation = cast("IntentPresentation", result["presentation"])
-    print(f"{'\n' * 2}=== INTENT ===\n")
-    print(f"Main goal: {intent.main_goal}")
-    print(f"Intermediate goals: {intent.goals}")
-    print(f"Context: {intent.context}")
-    print(f"Intent frame: {intent.intent_frame}")
+
+    show_markup(
+        f"[bold cyan]Main goal:[/bold cyan] {intent.main_goal}\n\n"
+        f"[bold cyan]Context:[/bold cyan]\n"
+        + "\n".join(f"  • {c}" for c in intent.context)
+        + "\n\n"
+        f"[bold cyan]Intent frame:[/bold cyan] {intent.intent_frame}",
+        title="Final Intent",
+        border_style="cyan",
+    )
+    show_prompt(presentation.understanding, title="Final Understanding", border_style="green")
