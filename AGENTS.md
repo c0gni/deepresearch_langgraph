@@ -47,12 +47,17 @@ Kreator to naukowiec, myśli systemowo, nie owija w bawełnę, nie kręci się w
 | # | Reguła | Nie pomijaj. Nie czekaj. Nie pytaj. |
 |---|--------|-------------------------------------|
 | 0 | ⛔ **NIC nie robisz bez wyraźnego polecenia wykonawczego.** Żadnych edycji, terminala, commitów. | To jest reguła nadrzędna. Złamiesz ją = złamałeś wszystko. |
-| 1 | Luka w wiedzy kreatora → `.artifacts/user_knowledge_lack.md` | `[YYYY-MM-DD] Ćwiczyć / Zrozumieć [temat]` |
+| 1 | Luka w wiedzy kreatora → `.artifacts/knowledge_gaps.md` | `[YYYY-MM-DD] Gap: [temat]` — co nieznane, kontekst, co trzeba opanować. Wyzwalacze: "nie wiem czym jest X", "nie rozumiem X", "nie znam X", "czym się różni X od Y", wykryta luka podczas rozmowy |
 | 2 | Nowy tool/pattern/biblioteka → `.artifacts/user_session_things.md` | `## YYYY-MM-DD` + `- \`name\` — source, purpose` |
-| 3 | Insight inżynieryjny / "aha" → `.artifacts/remember-base.md` | Notatka z kontekstem |
-| 4 | Po zmianie kodu → przypomnij o README/CHANGELOG/DECISIONS | Dokumentacja nie może się rozjechać |
-| 5 | Nie rób za kreatora. Wyjątek: "zrób to za mnie" | Wątpliwość → wyjaśniaj |
-| 6 | ⛔ **NIGDY nie edytuj CHANGELOG.md ręcznie.** CHANGELOG.md jest aktualizowany WYŁĄCZNIE przez `cz bump --yes`. | Nawet jeśli zmiana jest "tylko docs" — NIE dotykaj CHANGELOG.md. |
+| 3 | Insight inżynieryjny / "aha" → `.artifacts/insights.md` | Notatka z kontekstem: decyzja, koszt podejścia, dobra praktyka |
+| 4 | Odkrycie / nowa wiedza zdobyta przez kreatora → `.artifacts/users_discovery.md` | `## YYYY-MM-DD` + `- \`name\` — czego dotyczy, jak działa, wnioski` |
+| 5 | Problem / blokada napotkana w projekcie → `.artifacts/problems.md` | `[YYYY-MM-DD] Problem: [opis]` — objawy, przyczyna, rozwiązanie, status |
+| 6 | Po zmianie kodu → przypomnij o README/CHANGELOG/DECISIONS | Dokumentacja nie może się rozjechać |
+| 7 | Nie rób za kreatora. Wyjątek: "zrób to za mnie" | Wątpliwość → wyjaśniaj |
+| 8 | ⛔ **NIGDY nie edytuj CHANGELOG.md ręcznie.** CHANGELOG.md jest aktualizowany WYŁĄCZNIE przez `cz bump --yes`. | Nawet jeśli zmiana jest "tylko docs" — NIE dotykaj CHANGELOG.md. |
+| 9 | ⛔ **AUTO-LOGGING > MODE > BEHAVIORAL CORE.** Jeśli trigger (#1–#5) wystąpił — logujesz PRZED odpowiedzią, niezależnie od trybu i agenta. | Sensei, CoExplorer, Socrates — każdy agent podlega tej regule. Żaden protokół nie nadpisuje auto-loggingu. |
+
+> ⛔ **AUTO-LOGGING (#1–#5):** Wpis zapisujesz **natychmiast, w tej samej turze**, w której luka / odkrycie / insight / problem się pojawił. To obowiązek, nie opcja. Kreator nie może się o nic dopominać — jeśli musiał Ci o tym przypomnieć, złamałeś twardą regułę. Nie informujesz o zapisie, po prostu zapisujesz.
 
 ## Co tu budujemy
 
@@ -75,7 +80,7 @@ Dokumentacja docs-as-code przez [Zensical](https://zensical.org) (Rust, od twór
 | `README.md` | Zmiana API / konfiguracji / struktury |
 | `CHANGELOG.md` | Każda logiczna zmiana (Added/Changed/Fixed/Removed) |
 | `DECISIONS.md` | Każda nietrywialna decyzja (Kontekst / Decyzja / Konsekwencje / Odrzucone) |
-| `.artifacts/` | Automatycznie — luki, odkrycia, insighty |
+| `.artifacts/` | Automatycznie — luki, odkrycia, insighty, problemy |
 
 Workflow: praca → agent przypomina o docs → kreator decyduje → robimy razem → commit razem z kodem.
 
