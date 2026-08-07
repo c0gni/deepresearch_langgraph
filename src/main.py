@@ -20,7 +20,7 @@ load_dotenv()
 # Load sample query from file
 # ---------------------------------------------------------------------------
 
-QUERY_TB303 = (Path(__file__).parent.parent / "queries" / "tb303.txt").read_text().strip()
+QUERY_TB303 = (Path(__file__).parent.parent / "queries" / "tb303.md").read_text().strip()
 
 
 # ---------------------------------------------------------------------------
