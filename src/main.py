@@ -7,11 +7,9 @@ from langgraph.types import Command
 
 from .config import MEMORY, RUNN_CONF
 from .nodes import extract_intent, generate_goals, present_intent, refine_intent, route_review
+from .schemas import InitialRecognition, IntentPresentation
 from .state import AgentGraph
 from .utils.prompts_view import show_markup, show_prompt
-
-if TYPE_CHECKING:
-    from .schemas import InitialRecognition, IntentPresentation
 
 load_dotenv()
 
@@ -59,8 +57,8 @@ if __name__ == "__main__":
 
     show_prompt("✅ Graph execution complete", title="Done", border_style="green")
 
-    intent = cast("InitialRecognition", result["intent"])
-    presentation = cast("IntentPresentation", result["presentation"])
+    intent = InitialRecognition.model_validate(result["intent"])
+    presentation = IntentPresentation.model_validate(result["presentation"])
 
     show_markup(
         f"[bold cyan]Main goal:[/bold cyan] {intent.main_goal}\n\n"
