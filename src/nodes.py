@@ -1,5 +1,7 @@
 from typing import Literal, cast
+from uuid import uuid4
 
+from langchain_classic.prompts import ChatPromptTemplate
 from langgraph.graph import END
 from langgraph.types import Command, interrupt
 
@@ -12,6 +14,7 @@ from .prompts import (
 )
 from .schemas import (
     ApprovedIntent,
+    GoalRoleInUserGoal,
     GoalsOutput,
     GoalUnit,
     InitialRecognition,
@@ -105,18 +108,8 @@ def route_review(
     decision = interrupt("Accept interpretation? [a/e/n]")
 
     if decision.strip().lower() == "a":
-        intent = state["intent"]
-        goals = state["goals"]
-        # goals_units = [
-        #     GoalUnit(
-        #         goal_id=f"G{i}",
-        #         kind="main" if i == 0 else "intermediate",
-        #         statement=intent.main_goal if i == 0 else g,
-        #         role_in_user_goal="",
-        #         success_condition="",
-        #     )
-        #     for i, g in enumerate([intent.main_goal, *goals])
-        # ]
+        intent = InitialRecognition.model_validate(state["intent"])
+        goals_units = _goals_output_2_goals_units(state)
         approved = ApprovedIntent(
             original_utterance=state["user_utterance"],
             initial_recognition=intent,
@@ -145,3 +138,30 @@ def brief_contruct(state: AgentGraph, recognized_intent) -> dict:
     d = {}
 
     return d
+
+
+def _goals_output_2_goals_units(state: AgentGraph) -> list[GoalUnit]:
+    goals = state["goals"]
+    intent = InitialRecognition.model_validate(state["intent"])
+    structured_llm = LLM_INSTANCE.with_structured_output(GoalRoleInUserGoal)
+    prompt = ChatPromptTemplate.from_template("""
+            <task>
+            Explain role of this intermediate goal in achieving the main goal.
+            </task>
+            <context>
+            main_goal = {main_goal}
+            intermediate_goal = {goal}
+            </context>
+            """)
+
+    chain = prompt | structured_llm
+    goals_units = []
+    for goal in goals:
+        result = cast(
+            "GoalRoleInUserGoal", chain.invoke({"main_goal": intent.main_goal, "goal": goal})
+        )
+        goals_unit = GoalUnit(
+            goal_id=str(uuid4()), statement=goal, role_in_user_goal=result.role_in_user_goal
+        )
+        goals_units.append(goals_unit)
+    return goals_units
