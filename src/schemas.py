@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
@@ -40,6 +41,11 @@ class IntentPresentation(BaseModel):
     )
 
 
+# ---------------------------------------------------------------------------
+# GOALS SCHEMA AND HELPERS SCHEMAS
+# ---------------------------------------------------------------------------
+
+
 class GoalsOutput(BaseModel):
     """Intermediate research goals generated from query and initial recognition."""
 
@@ -48,6 +54,28 @@ class GoalsOutput(BaseModel):
         "Each goal is one concrete sentence stating what to research, understand, or do. "
         "Ordered logically: understanding → analysis → application. "
     )
+
+
+class GoalStatus(StrEnum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    BLOCKED = "blocked"
+
+
+class GoalRoleInUserGoal(BaseModel):
+    role_in_user_goal: str = Field(
+        description="Strict role description in relation to the main goal"
+    )
+
+
+class GoalUnit(BaseModel):
+    goal_id: str
+    statement: str
+    role_in_user_goal: str
+
+
+# ---------------------------------------------------------------------------
 
 
 class IntentPatch(BaseModel):
@@ -78,19 +106,6 @@ class FeedbackEntry(BaseModel):
 # ---------------------------------------------------------------------------
 # PLANING SCHEMAS
 # ---------------------------------------------------------------------------
-
-
-class GoalStatus(StrEnum):
-    PENDING = "pending"
-    IN_PROGRESS = "in_progress"
-    DONE = "done"
-    BLOCKED = "blocked"
-
-
-class GoalUnit(BaseModel):
-    goal_id: str
-    statement: str
-    role_in_user_goal: str
 
 
 class ApprovedIntent(BaseModel):
