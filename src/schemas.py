@@ -89,15 +89,8 @@ class GoalStatus(StrEnum):
 
 class GoalUnit(BaseModel):
     goal_id: str
-    kind: Literal["main", "intermediate"]
     statement: str
     role_in_user_goal: str
-    success_condition: str
-
-    depends_on: list[str] = Field(default_factory=list)
-
-    related_context: list[str] = Field(default_factory=list)
-    unresolved_aspects: list[str] = Field(default_factory=list)
 
 
 class ApprovedIntent(BaseModel):
