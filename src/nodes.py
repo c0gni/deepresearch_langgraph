@@ -109,15 +109,7 @@ def route_review(
 
     if decision.strip().lower() == "a":
         intent = InitialRecognition.model_validate(state["intent"])
-        goals = state["goals"]
-        goals_units = [
-            GoalUnit(
-                goal_id=f"G{i}",
-                statement=intent.main_goal if i == 0 else g,
-                role_in_user_goal="",
-            )
-            for i, g in enumerate([intent.main_goal, *goals])
-        ]
+        goals_units = _goals_output_2_goals_units(state)
         approved = ApprovedIntent(
             original_utterance=state["user_utterance"],
             initial_recognition=intent,
@@ -150,7 +142,7 @@ def brief_contruct(state: AgentGraph, recognized_intent) -> dict:
 
 def _goals_output_2_goals_units(state: AgentGraph) -> list[GoalUnit]:
     goals = state["goals"]
-    intent = state["intent"]
+    intent = InitialRecognition.model_validate(state["intent"])
     structured_llm = LLM_INSTANCE.with_structured_output(GoalRoleInUserGoal)
     prompt = ChatPromptTemplate.from_template("""
             <task>
