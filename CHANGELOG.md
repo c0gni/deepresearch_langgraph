@@ -1,3 +1,20 @@
+## v0.4.0 (2026-08-07)
+
+### Feat
+
+- **intent**: build ApprovedIntent with converted GoalUnit list
+- **goals**: add goals to goal_unit list function
+- **goals**: add pydantic structure GoalRoleInUserGoal structured output
+
+### Fix
+
+- **file_name**: fix extension of file
+
+### Refactor
+
+- **runtime-structures**: validate graph output into pydantic models
+- **goals**: refactor GoalUnit useless fields delete
+
 ## v0.3.0 (2026-08-06)
 
 ### Feat
