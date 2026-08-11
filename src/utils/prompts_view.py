@@ -6,6 +6,25 @@ from rich.text import Text
 
 console = Console()
 
+def dict_to_markup(d:dict, indent: int = 0) -> str:
+    """Dict -> markdown with rich formatting """
+    prefix = "  " * indent
+    lines = []
+    for k, v in d.items():
+        if isinstance(v, dict):
+            lines.append(f'{prefix}[bold][blue]{k}[/blue][/bold]')
+            lines.append(dict_to_markup(v,indent +1))
+        elif isinstance(v, list):
+            lines.append(f"{prefix}[bold][green]{k} :[/bold][{len(v)} items]")
+            for i, item in enumerate(v):
+                if isinstance(item, dict):
+                    lines.append(f"{prefix}  [{i}]")
+                    lines.append(dict_to_markup(item, indent + 2))
+                else:
+                    lines.append(f"{prefix}  - {item}")
+        else:
+            lines.append(f"{prefix}[bold]{k}:[/bold] {v}")
+    return "\n".join(lines)
 
 def format_message_content(message):
     """Convert message content to displayable string"""
@@ -90,7 +109,7 @@ def show_markup(text: str, title: str = "Panel", border_style: str = "blue"):
     """Display text WITH Rich markup in a Panel."""
     console.print(
         Panel(
-            Text.from_markup(text),  # <-- only difference vs show_prompt
+            Text.from_markup(text),
             title=f"[bold green]{title}[/bold green]",
             border_style=border_style,
             padding=(1, 2),
