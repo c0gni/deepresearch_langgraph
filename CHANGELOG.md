@@ -1,3 +1,12 @@
+## v0.4.1 (2026-08-14)
+
+### Feat
+
+- **main**: add debug and normal stream display modes via CLI arg
+- **utils**: add show_graph_normal for non-debug stream mode
+- **utils**: add depth control, chunk-type routing, and step counter to debug stream view
+- **graph**: rich view with panels for chunks in stream graph
+
 ## v0.4.0 (2026-08-07)
 
 ### Feat
