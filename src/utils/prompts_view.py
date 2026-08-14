@@ -6,25 +6,125 @@ from rich.text import Text
 
 console = Console()
 
-def dict_to_markup(d:dict, indent: int = 0) -> str:
-    """Dict -> markdown with rich formatting """
+def dict_to_markup(
+    d: dict,
+    indent: int = 0,
+    max_depth: int = 3,
+    max_list_items: int = 10,
+) -> str:
+    """Dict -> Rich markup string with depth and list length control."""
     prefix = "  " * indent
     lines = []
+
+    if indent >= max_depth:
+        return f"{prefix}[dim]… (max depth {max_depth})[/dim]"
+
     for k, v in d.items():
         if isinstance(v, dict):
-            lines.append(f'{prefix}[bold][blue]{k}[/blue][/bold]')
-            lines.append(dict_to_markup(v,indent +1))
+            lines.append(f"{prefix}[bold][blue]{k}[/blue][/bold]")
+            lines.append(dict_to_markup(v, indent + 1, max_depth, max_list_items))
         elif isinstance(v, list):
-            lines.append(f"{prefix}[bold][green]{k} :[/bold][{len(v)} items]")
-            for i, item in enumerate(v):
-                if isinstance(item, dict):
-                    lines.append(f"{prefix}  [{i}]")
-                    lines.append(dict_to_markup(item, indent + 2))
-                else:
-                    lines.append(f"{prefix}  - {item}")
+            lines.append(f"{prefix}[bold][green]{k}:[/bold] [{len(v)} items]")
+            if len(v) > max_list_items:
+                for i, item in enumerate(v[:max_list_items]):
+                    if isinstance(item, dict):
+                        lines.append(f"{prefix}  [{i}]")
+                        lines.append(dict_to_markup(item, indent + 2, max_depth, max_list_items))
+                    else:
+                        lines.append(f"{prefix}  - {item}")
+                lines.append(
+                    f"{prefix}  [dim]… and {len(v) - max_list_items} more[/dim]"
+                )
+            else:
+                for i, item in enumerate(v):
+                    if isinstance(item, dict):
+                        lines.append(f"{prefix}  [{i}]")
+                        lines.append(dict_to_markup(item, indent + 2, max_depth, max_list_items))
+                    else:
+                        lines.append(f"{prefix}  - {item}")
         else:
             lines.append(f"{prefix}[bold]{k}:[/bold] {v}")
     return "\n".join(lines)
+
+def _summarize_value(v) -> str:
+    """Return a compact summary of a value for checkpoint state display."""
+    if isinstance(v, dict):
+        return f"dict({len(v)} keys)"
+    if isinstance(v, list):
+        return f"list({len(v)} items)"
+    if isinstance(v, str) and len(v) > 80:
+        return f"str({len(v)} chars): {v[:80]}…"
+    return repr(v)
+
+
+def _show_checkpoint(chunk: dict, step: int) -> None:
+    """Display a checkpoint chunk: next nodes + state summary."""
+    next_nodes = chunk.get("next", [])
+    values = chunk.get("values", {})
+
+    lines = [f"[bold]step {step}[/bold]"]
+    lines.append(
+        f"[bold cyan]next:[/bold cyan] {', '.join(next_nodes) if next_nodes else '(end)'}"
+    )
+    lines.append("")
+    lines.append("[bold]state:[/bold]")
+    for k, v in values.items():
+        lines.append(f"  [bold]{k}:[/bold] {_summarize_value(v)}")
+
+    show_markup("\n".join(lines), title="checkpoint", border_style="blue")
+
+
+def _show_task(chunk: dict) -> None:
+    """Display a task chunk: node name + input keys."""
+    name = chunk.get("name", "?")
+    inp = chunk.get("input", {})
+    keys = list(inp.keys()) if isinstance(inp, dict) else [type(inp).__name__]
+
+    show_markup(
+        f"[bold]node:[/bold] {name}\n[bold]input keys:[/bold] {keys}",
+        title="task",
+        border_style="green",
+    )
+
+
+def _show_task_result(chunk: dict) -> None:
+    """Display a task_result chunk: node name + result keys + interrupts."""
+    name = chunk.get("name", "?")
+    result = chunk.get("result", {})
+    interrupts = chunk.get("interrupts", [])
+
+    lines = [f"[bold]node:[/bold] {name}"]
+    if interrupts:
+        lines.append(f"[bold red]⏸ interrupt:[/bold red] {interrupts}")
+    if isinstance(result, dict):
+        lines.append(f"[bold]result keys:[/bold] {list(result.keys())}")
+
+    show_markup("\n".join(lines), title="task_result", border_style="yellow")
+
+
+def show_graph_chunk(chunk: dict, *, step: int = 0) -> None:
+    """Route a debug-stream chunk to the right formatter by type."""
+    kind = chunk.get("type", "unknown")
+    if kind == "checkpoint":
+        _show_checkpoint(chunk, step)
+    elif kind == "task":
+        _show_task(chunk)
+    elif kind == "task_result":
+        _show_task_result(chunk)
+    else:
+        show_markup(dict_to_markup(chunk), title=f"chunk [{kind}]")
+
+
+def show_graph(stream, *, max_chunks: int | None = None) -> None:
+    """Consume a LangGraph debug stream, display each chunk with step counter."""
+    step = 0
+    for i, chunk in enumerate(stream):
+        if chunk.get("type") == "checkpoint":
+            step += 1
+        show_graph_chunk(chunk, step=step)
+        if max_chunks is not None and i + 1 >= max_chunks:
+            console.print(f"[dim]… stopped after {max_chunks} chunks[/]")
+            break
 
 def format_message_content(message):
     """Convert message content to displayable string"""
