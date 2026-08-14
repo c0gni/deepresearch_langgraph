@@ -1,8 +1,8 @@
 [project]
 name = "deepresearch-langgraph"
-version = "0.4.0"
+version = "0.4.1"
 description = "Deep research agent built with LangGraph"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "langchain>=1.3.14",
     "langchain-anthropic>=1.4.8",
@@ -64,7 +64,7 @@ line-ending = "auto"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-version = "0.4.0"
+version = "0.4.1"
 version_provider = "commitizen"
 version_scheme = "pep440"
 version_files = [
@@ -76,3 +76,10 @@ changelog_file = "CHANGELOG.md"
 changelog_incremental = false
 bump_message = "bump: version $current_version → $new_version"
 major_version_zero = true   # 0.x.x = wszystko może się zmienić
+
+[dependency-groups]
+dev = [
+    "dotenv>=0.9.9",
+    "ipython>=9.15.0",
+    "numpy>=2.5.2",
+]
