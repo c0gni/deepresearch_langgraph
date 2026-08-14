@@ -126,6 +126,15 @@ def show_graph(stream, *, max_chunks: int | None = None) -> None:
             console.print(f"[dim]… stopped after {max_chunks} chunks[/]")
             break
 
+
+def show_graph_normal(stream, *, max_chunks: int | None = None) -> None:
+    """Consume a LangGraph values/updates stream, display each chunk as a panel."""
+    for i, chunk in enumerate(stream):
+        show_markup(dict_to_markup(chunk), title=f"chunk {i}")
+        if max_chunks is not None and i + 1 >= max_chunks:
+            console.print(f"[dim]… stopped after {max_chunks} chunks[/]")
+            break
+
 def format_message_content(message):
     """Convert message content to displayable string"""
     parts = []
